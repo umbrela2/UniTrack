@@ -1,0 +1,4 @@
+Start UniTrack 
+docker compose up -d
+Start a new public HTTPS link:
+cloudflared tunnel --url http://localhost:80

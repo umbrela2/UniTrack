@@ -1,0 +1,30 @@
+# Secrets and environment files
+.env
+
+# Python / Django
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node.js
+node_modules/
+
+# Generated files
+*.sqlite3
+media/
+staticfiles/
+dist/
+
+# Android
+.gradle/
+**/build/
+*.iml
+local.properties
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

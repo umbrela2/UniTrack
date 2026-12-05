@@ -1,0 +1,595 @@
+
+name: unitrack
+
+x-common-env: &common-env
+  JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-unitrack}:${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}@rabbitmq:5672/%2F
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: ${RABBITMQ_USER:-unitrack}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+  RABBITMQ_VHOST: "/"
+  RABBITMQ_EXCHANGE: unitrack.events
+  CONSUL_HOST: consul
+  CONSUL_PORT: "8500"
+  CORS_ALLOW_ALL: "True"
+
+services:
+  # ===========================================================================
+  # INFRASTRUCTURE LAYER: Traefik, RabbitMQ, Consul
+  # ===========================================================================
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-unitrack}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  consul:
+    image: hashicorp/consul:1.19
+    restart: unless-stopped
+    command: agent -dev -ui -client=0.0.0.0
+    ports:
+      - "8500:8500"
+    healthcheck:
+      test: ["CMD", "consul", "info"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  traefik:
+    image: traefik:v3.6.16
+    restart: unless-stopped
+    command:
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --entrypoints.web.address=:80
+      - --providers.consulcatalog=true
+      - --providers.consulcatalog.exposedByDefault=false
+      - --providers.consulcatalog.refreshInterval=5s
+      - --providers.consulcatalog.endpoint.address=consul:8500
+      - --providers.docker=true
+      - --providers.docker.endpoint=unix:///var/run/docker.sock
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=unitrack_net
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      consul:
+        condition: service_healthy
+    networks:
+      - unitrack_net
+
+  # ===========================================================================
+  # ISOLATED POSTGRESQL DATABASES (ONE PER MICROSERVICE)
+  # ===========================================================================
+  db-s1:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s1_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  db-s2:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s2_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d users_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  db-s3:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: academic_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s3_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d academic_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  db-s4:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: attendance_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s4_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d attendance_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  db-s5:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notifications_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s5_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d notifications_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  db-s6:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: statistics_db
+      POSTGRES_USER: ${POSTGRES_USER:-unitrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_s6_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unitrack} -d statistics_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - unitrack_net
+
+  # ===========================================================================
+  # SIX INDEPENDENT DJANGO MICROSERVICES (S1 - S6)
+  # ===========================================================================
+  s1-auth:
+    build:
+      context: ./services/service-1-auth
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s1-secret-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: "*"
+      JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-60}
+      JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
+      DB_HOST: db-s1
+      DB_NAME: auth_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      CONSUL_ENABLED: "true"
+      SERVICE_NAME: service-1-auth
+      SERVICE_HOST: s1-auth
+      SERVICE_PORT: "8001"
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      INITIAL_ADMIN_FIRST_NAME: ${INITIAL_ADMIN_FIRST_NAME:-Department}
+      INITIAL_ADMIN_LAST_NAME: ${INITIAL_ADMIN_LAST_NAME:-Administrator}
+      INITIAL_SUPERVISOR_EMAIL: ${INITIAL_SUPERVISOR_EMAIL:-}
+      INITIAL_SUPERVISOR_PASSWORD: ${INITIAL_SUPERVISOR_PASSWORD:-}
+      INITIAL_SUPERVISOR_FIRST_NAME: ${INITIAL_SUPERVISOR_FIRST_NAME:-Faculty}
+      INITIAL_SUPERVISOR_LAST_NAME: ${INITIAL_SUPERVISOR_LAST_NAME:-Supervisor}
+    depends_on:
+      db-s1:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s1-auth.rule=PathPrefix(`/api/auth`)"
+      - "traefik.http.routers.s1-auth.entrypoints=web"
+      - "traefik.http.routers.s1-auth.priority=100"
+      - "traefik.http.services.s1-auth.loadbalancer.server.port=8001"
+    networks:
+      - unitrack_net
+
+  s2-users:
+    build:
+      context: ./services/service-2-users
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      SECRET_KEY: ${DJANGO_SECRET_KEY:-s2-secret-change-me}
+      DEBUG: ${DJANGO_DEBUG:-False}
+      ALLOWED_HOSTS: "*"
+      AUTH_SERVICE_URL: http://s1-auth:8001
+      DB_HOST: db-s2
+      DB_NAME: users_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      RUN_MIGRATIONS: "True"
+      CONSUL_REGISTER: "True"
+      SERVICE_NAME: user-management
+      SERVICE_HOST: s2-users
+      SERVICE_PORT: "8002"
+    depends_on:
+      db-s2:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+      s1-auth:
+        condition: service_started
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s2-users.rule=PathPrefix(`/api/users`) || PathPrefix(`/api/students`) || PathPrefix(`/api/teachers`)"
+      - "traefik.http.routers.s2-users.entrypoints=web"
+      - "traefik.http.routers.s2-users.priority=100"
+      - "traefik.http.services.s2-users.loadbalancer.server.port=8002"
+    networks:
+      - unitrack_net
+
+  s3-academic:
+    build:
+      context: ./services/service-3-academic
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s3-secret-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_HOST: db-s3
+      DB_NAME: academic_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      RABBITMQ_ENABLED: "true"
+      CONSUL_ENABLED: "true"
+      SERVICE_ID: service-3-academic-8003
+      SERVICE_NAME: service-3-academic
+      SERVICE_HOST: s3-academic
+      SERVICE_PORT: "8003"
+    depends_on:
+      db-s3:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s3-academic.rule=PathPrefix(`/api/academic`)"
+      - "traefik.http.routers.s3-academic.entrypoints=web"
+      - "traefik.http.routers.s3-academic.priority=100"
+      - "traefik.http.services.s3-academic.loadbalancer.server.port=8003"
+    networks:
+      - unitrack_net
+
+  s4-attendance:
+    build:
+      context: ./services/service-4-attendance
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s4-secret-change-me}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_HOST: db-s4
+      DB_NAME: attendance_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      RUN_MIGRATIONS: "1"
+      CONSUL_ENABLED: "true"
+      SERVICE_NAME: attendance-service
+      SERVICE_ADDRESS: s4-attendance
+      SERVICE_PORT: "8004"
+      TRAEFIK_PATH_PREFIX: /api/attendance
+    depends_on:
+      db-s4:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s4-attendance.rule=PathPrefix(`/api/attendance`)"
+      - "traefik.http.routers.s4-attendance.entrypoints=web"
+      - "traefik.http.routers.s4-attendance.priority=100"
+      - "traefik.http.services.s4-attendance.loadbalancer.server.port=8004"
+    networks:
+      - unitrack_net
+
+  s5-notifications:
+    build:
+      context: ./services/service-5-notifications
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s5-secret-change-me}
+      DEBUG: ${DJANGO_DEBUG:-False}
+      ALLOWED_HOSTS: "*"
+      DB_HOST: db-s5
+      DB_NAME: notifications_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      CONSUL_ENABLED: "true"
+      SERVICE_NAME: service-5-notifications
+      SERVICE_HOST: s5-notifications
+      SERVICE_PORT: "8005"
+    depends_on:
+      db-s5:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s5-notifications.rule=PathPrefix(`/api/notifications`)"
+      - "traefik.http.routers.s5-notifications.entrypoints=web"
+      - "traefik.http.routers.s5-notifications.priority=100"
+      - "traefik.http.services.s5-notifications.loadbalancer.server.port=8005"
+    networks:
+      - unitrack_net
+
+  s6-reports:
+    build:
+      context: ./services/service-6-reports
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8006 --workers 3 --timeout 120 --access-logfile - --error-logfile -
+    environment:
+      <<: *common-env
+      SECRET_KEY: ${DJANGO_SECRET_KEY:-s6-secret-change-me}
+      DEBUG: ${DJANGO_DEBUG:-False}
+      ALLOWED_HOSTS: "*"
+      USE_SQLITE: "False"
+      USE_POSTGRES: "True"
+      REQUIRE_AUTH: "True"
+      DB_HOST: db-s6
+      DB_NAME: statistics_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      CONSUL_ENABLED: "true"
+      CONSUL_SERVICE_NAME: s6-reports
+      CONSUL_SERVICE_ADDRESS: s6-reports
+      CONSUL_SERVICE_PORT: "8006"
+      CONSUL_HEALTH_CHECK_URL: http://s6-reports:8006/health/
+    depends_on:
+      db-s6:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      consul:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.s6-reports.rule=PathPrefix(`/api/statistics`) || PathPrefix(`/api/reports`)"
+      - "traefik.http.routers.s6-reports.entrypoints=web"
+      - "traefik.http.routers.s6-reports.priority=100"
+      - "traefik.http.services.s6-reports.loadbalancer.server.port=8006"
+    networks:
+      - unitrack_net
+
+  # ===========================================================================
+  # RABBITMQ CONSUMERS & BACKGROUND SCHEDULERS
+  # ===========================================================================
+  s2-consumer:
+    build:
+      context: ./services/service-2-users
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "manage.py", "consume_events"]
+    environment:
+      <<: *common-env
+      SECRET_KEY: ${DJANGO_SECRET_KEY:-s2-secret-change-me}
+      RUN_MIGRATIONS: "False"
+      CONSUL_REGISTER: "False"
+      DB_HOST: db-s2
+      DB_NAME: users_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+    depends_on:
+      db-s2:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s2-users:
+        condition: service_started
+    networks:
+      - unitrack_net
+
+  s4-consumer:
+    build:
+      context: ./services/service-4-attendance
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "manage.py", "consume_events"]
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s4-secret-change-me}
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_HOST: db-s4
+      DB_NAME: attendance_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      RUN_MIGRATIONS: "0"
+      CONSUL_ENABLED: "false"
+    depends_on:
+      db-s4:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s4-attendance:
+        condition: service_started
+    networks:
+      - unitrack_net
+
+  s4-scheduler:
+    build:
+      context: ./services/service-4-attendance
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_scheduler"]
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s4-secret-change-me}
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_HOST: db-s4
+      DB_NAME: attendance_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      RUN_MIGRATIONS: "0"
+      CONSUL_ENABLED: "false"
+    depends_on:
+      db-s4:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s4-attendance:
+        condition: service_started
+    networks:
+      - unitrack_net
+
+  s5-consumer:
+    build:
+      context: ./services/service-5-notifications
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "rabbitmq_consumer.py"]
+    environment:
+      <<: *common-env
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-s5-secret-change-me}
+      DB_HOST: db-s5
+      DB_NAME: notifications_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+      CONSUL_ENABLED: "false"
+    depends_on:
+      db-s5:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s5-notifications:
+        condition: service_started
+    networks:
+      - unitrack_net
+
+  s6-consumer:
+    build:
+      context: ./services/service-6-reports
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "manage.py", "consume_events"]
+    environment:
+      <<: *common-env
+      SECRET_KEY: ${DJANGO_SECRET_KEY:-s6-secret-change-me}
+      DEBUG: "False"
+      ALLOWED_HOSTS: "*"
+      USE_SQLITE: "False"
+      USE_POSTGRES: "True"
+      CONSUL_ENABLED: "false"
+      DB_HOST: db-s6
+      DB_NAME: statistics_db
+      DB_USER: ${POSTGRES_USER:-unitrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_PORT: "5432"
+    depends_on:
+      db-s6:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      s6-reports:
+        condition: service_started
+    networks:
+      - unitrack_net
+
+  # ===========================================================================
+  # FRONTEND HOSTING (SERVED BEHIND TRAEFIK AT http://localhost/)
+  # ===========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=unitrack_net"
+      - "traefik.http.routers.frontend.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.frontend.entrypoints=web"
+      - "traefik.http.routers.frontend.priority=1"
+      - "traefik.http.services.frontend.loadbalancer.server.port=80"
+    networks:
+      - unitrack_net
+
+volumes:
+  db_s1_data:
+  db_s2_data:
+  db_s3_data:
+  db_s4_data:
+  db_s5_data:
+  db_s6_data:
+
+networks:
+  unitrack_net:
+    name: unitrack_net
+    driver: bridge

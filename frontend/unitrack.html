@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniTrack — Université M'hamed Bougara - Boumerdès (UMBB)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="config.js"></script>
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { overflow-x: hidden; max-width: 100%; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile & Small Tablet Optimizations */
+    @media (max-width: 768px) {
+      main { padding-left: 14px !important; padding-right: 14px !important; }
+      .rounded-3xl { border-radius: 1.25rem !important; }
+      #teacher-session-selector { min-width: 0 !important; width: 100% !important; }
+      #admin-user-search { width: 100% !important; }
+      #projector-code-display { font-size: 2.25rem !important; letter-spacing: 0.08em !important; }
+      table { font-size: 12px !important; }
+      th, td { padding-left: 10px !important; padding-right: 10px !important; }
+    }
+
+    @media (max-width: 640px) {
+      /* Prevent iOS/Android auto-zoom on form input focus */
+      input, select, textarea { font-size: 16px !important; min-height: 44px; }
+      button[type="submit"], #login-submit-btn, #validate-presence-btn { min-height: 46px; }
+      #toast-container { left: 12px !important; right: 12px !important; bottom: 14px !important; max-width: none !important; width: auto !important; }
+      #custom-modal > div, #password-modal > div, #edit-user-modal > div { max-height: 90vh; overflow-y: auto; padding: 18px !important; }
+      .login-hero-panel { padding: 22px 20px !important; }
+      .login-form-panel { padding: 22px 20px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-600 selection:text-white">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- GENERIC INFO MODAL -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h3 id="modal-title" class="font-bold text-slate-900 text-base">Information</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-600 leading-relaxed mb-5 break-words"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-slate-900 text-base">Changer le mot de passe</h3>
+        <button id="pwd-modal-close" onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p id="pwd-modal-notice" class="text-xs text-slate-500 mb-4">
+        Modifiez votre mot de passe institutionnel via S1 Auth & Security.
+      </p>
+      <form onsubmit="handleChangePassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mot de passe actuel</label>
+          <input id="cp-old" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nouveau mot de passe</label>
+          <input id="cp-new" type="password" required minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Confirmer le nouveau mot de passe</label>
+          <input id="cp-confirm" type="password" required minlength="8" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT USER MODAL (ADMIN) -->
+  <div id="edit-user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-slate-900 text-base">Modifier l'utilisateur</h3>
+        <button onclick="closeEditUserModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="submitEditUser(event)" class="space-y-3">
+        <input id="edit-user-id" type="hidden" />
+        <input id="edit-user-role" type="hidden" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Prénom</label>
+            <input id="edit-user-first" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nom</label>
+            <input id="edit-user-last" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Département</label>
+          <input id="edit-user-dept" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        </div>
+        <div id="edit-student-fields" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Matricule</label>
+            <input id="edit-user-matricule" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Groupe académique</label>
+            <select id="edit-user-group" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></select>
+          </div>
+        </div>
+        <div id="edit-teacher-fields" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Grade</label>
+            <input id="edit-user-grade" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditUserModal()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 0: LOGIN / PORTAIL AUTHENTIFICATION S1                           -->
+  <!-- ===================================================================== -->
+  <div id="view-login" class="view-section min-h-screen flex flex-col bg-gradient-to-br from-[#070B14] via-[#0B1120] to-[#111936] text-white">
+    <header class="w-full border-b border-white/10 bg-[#070B14]/70 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2.5 text-slate-300">
+        <i class="fa-solid fa-building-columns text-indigo-400"></i>
+        <span class="font-semibold text-white">Université M'hamed Bougara - Boumerdès (UMBB)</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-slate-400">Faculté des Sciences</span>
+      </div>
+      <div class="flex items-center gap-2 text-emerald-400 font-medium">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>UniTrack • UMBB</span>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center px-3 sm:px-4 py-6 sm:py-8">
+      <div class="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden border border-white/10 shadow-2xl bg-[#0F172A]/90 backdrop-blur-xl">
+        <!-- Left Brand Panel -->
+        <div class="login-hero-panel lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between bg-gradient-to-br from-indigo-950/90 via-[#0F172A] to-[#0B1120] border-b lg:border-b-0 lg:border-r border-white/10">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-bold mb-4">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Faculté des Sciences</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+              Uni<span class="text-indigo-400">Track</span>
+            </h1>
+          </div>
+
+          <div class="mt-6 lg:mt-8 pt-4 border-t border-white/10 text-[11px] text-slate-400">
+            <span>Université M'hamed Bougara - Boumerdès</span>
+          </div>
+        </div>
+
+        <!-- Right Login Form -->
+        <div class="login-form-panel lg:col-span-7 p-7 sm:p-10 bg-white text-slate-900 flex flex-col justify-center">
+          <div class="mb-6">
+            <h2 class="text-2xl font-extrabold text-slate-900">Portail d'Authentification</h2>
+            <p class="text-xs text-slate-500 mt-1">Connectez-vous avec votre compte institutionnel UniTrack</p>
+          </div>
+
+          <div id="login-error-box" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <div>
+              <label for="login-email" class="block text-xs font-bold text-slate-700 mb-1.5">Email institutionnel</label>
+              <div class="relative">
+                <i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autocomplete="username"
+                  placeholder="nom@univ-boumerdes.dz"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">Mot de passe</label>
+              <div class="relative">
+                <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Votre mot de passe"
+                  class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+                <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                  <i id="pwd-eye-icon" class="fa-solid fa-eye text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <button id="login-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-[#0B1120] hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-right-to-bracket"></i>
+              <span>Se connecter à UniTrack</span>
+            </button>
+          </form>
+
+          <div class="mt-6 pt-5 border-t border-slate-100 text-xs text-slate-500">
+            Les comptes étudiants et enseignants sont créés par l'administrateur du département.
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- AUTHENTICATED APP SHELL                                               -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-40 bg-[#0B1120] text-white border-b border-slate-800 px-4 sm:px-6 py-3 shadow-md">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white shadow-md">U</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm tracking-tight">UniTrack</span>
+              <span id="header-role-badge" class="px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[10px] font-bold"></span>
+            </div>
+            <p id="header-user-email" class="text-[11px] text-slate-400 hidden sm:block"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openPasswordModal(false)" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-lock text-slate-400"></i>
+            <span class="hidden sm:inline">Mot de passe</span>
+          </button>
+          <button onclick="handleLogout()" class="px-3.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/30 text-xs font-semibold text-rose-200 flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Déconnexion</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- =================================================================== -->
+      <!-- VIEW 1: ESPACE ÉTUDIANT (STUDENT)                                   -->
+      <!-- =================================================================== -->
+      <section id="view-student" class="hidden space-y-6">
+        <div class="rounded-3xl bg-gradient-to-r from-[#0B1120] via-[#131C38] to-indigo-950 text-white p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+          <div>
+            <div class="flex items-center gap-2 text-indigo-300 text-xs font-bold mb-1">
+              <i class="fa-solid fa-id-card"></i>
+              <span id="student-profile-meta">Chargement du profil...</span>
+            </div>
+            <h1 id="student-greeting" class="text-2xl font-extrabold">Espace Étudiant</h1>
+            <p id="student-email-line" class="text-xs text-slate-300 mt-1"></p>
+          </div>
+          <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md rounded-2xl px-5 py-3.5 border border-white/15">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Assiduité Globale</p>
+              <p id="student-attendance-rate" class="text-2xl font-black text-emerald-400">--</p>
+            </div>
+            <div class="h-9 w-px bg-white/15"></div>
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Absences NJ</p>
+              <p id="student-total-absences" class="text-2xl font-black text-amber-300">--</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Absence Alerts (S4 / S5) -->
+        <div id="student-alerts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Attendance Check-in Card (S4) -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <div class="max-w-xl mx-auto text-center">
+            <div id="student-active-session-info" class="mb-3 text-xs text-slate-500">
+              Recherche de séance en cours...
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Valider ma présence</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Sélectionnez la séance en cours et saisissez le code dynamique projeté par votre enseignant.
+            </p>
+
+            <form onsubmit="validateStudentCode(event)" class="mt-5 space-y-3">
+              <select id="student-active-session-select" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <input
+                  id="attendance-code-input"
+                  type="text"
+                  required
+                  placeholder="Code de présence (6 chiffres)"
+                  class="flex-1 text-center font-mono-code text-xl font-extrabold uppercase tracking-widest py-3.5 px-4 rounded-2xl border-2 border-slate-300 focus:border-indigo-600 focus:outline-none"
+                />
+                <button id="validate-presence-btn" type="submit" class="px-6 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition cursor-pointer">
+                  <i class="fa-solid fa-check-circle"></i>
+                  <span>Valider Présence</span>
+                </button>
+              </div>
+            </form>
+            <div id="student-checkin-feedback" class="hidden mt-4 p-3.5 rounded-2xl text-xs font-semibold"></div>
+          </div>
+        </div>
+
+        <!-- Modules Attendance Grid (S4) -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Suivi d'assiduité par module</h3>
+            <span class="text-xs text-slate-500">Seuil alerte : 3 • Seuil exclusion : 5</span>
+          </div>
+          <div id="student-modules-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </div>
+
+        <!-- Personal Timetable (S3) -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-900 mb-3">Mon Emploi du Temps (Semaine en cours)</h3>
+          <div id="student-timetable-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 2: ESPACE ENSEIGNANT (PROFESSOR)                               -->
+      <!-- =================================================================== -->
+      <section id="view-teacher" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+          <div>
+            <h1 id="teacher-greeting" class="text-lg font-extrabold text-slate-900">Espace Enseignant</h1>
+            <p class="text-xs text-slate-500">Sélectionnez une séance assignée pour démarrer l'appel</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="teacher-session-selector" onchange="selectTeacherSession(this.value)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white min-w-[260px]"></select>
+            <button onclick="hydrateTeacherView()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Projector Code Generator -->
+          <div id="projector-box" class="lg:col-span-5 rounded-3xl bg-[#0B1120] text-white p-6 sm:p-7 flex flex-col justify-between shadow-xl border border-slate-800">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Contrôle de Séance (S4)</span>
+                <span id="teacher-session-badge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 text-[11px] font-bold shrink-0">Aucune séance</span>
+              </div>
+              <h2 id="teacher-session-title" class="text-xl font-extrabold">Aucune séance sélectionnée</h2>
+              <p id="teacher-session-meta" class="text-xs text-slate-400 mt-1">--</p>
+
+              <div class="my-6 rounded-2xl bg-slate-900/90 border border-indigo-500/30 p-6 text-center">
+                <p class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-2">Code de présence à projeter</p>
+                <div id="projector-code-display" class="font-mono-code text-4xl sm:text-5xl font-black tracking-wider text-emerald-400">------</div>
+                <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 text-xs font-mono text-amber-300">
+                  <i class="fa-solid fa-stopwatch"></i>
+                  <span>Expiration : <strong id="code-timer">--:--</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="startOrRegenerateTeacherCode()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-play"></i>
+                  <span id="teacher-start-btn-label">Démarrer / Code</span>
+                </button>
+                <button type="button" onclick="toggleProjectorFullscreen()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-expand"></i>
+                  <span>Plein Écran</span>
+                </button>
+              </div>
+              <button type="button" onclick="closeTeacherSession()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-lock"></i>
+                <span>Clôturer la séance</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Real-Time & Manual Roll Call -->
+          <div class="lg:col-span-7 rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-base font-extrabold text-slate-900">Feuille d'Appel Temps Réel (S4)</h3>
+                  <p class="text-xs text-slate-500">Pointage étudiant + appel manuel tracé</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold">
+                  Présents : <span id="teacher-present-counter">0 / 0</span>
+                </span>
+              </div>
+
+              <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
+                    <tr>
+                      <th class="py-3 px-3.5">Étudiant</th>
+                      <th class="py-3 px-3">Matricule</th>
+                      <th class="py-3 px-3">Mode</th>
+                      <th class="py-3 px-3">Statut</th>
+                      <th class="py-3 px-3.5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="teacher-rollcall-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Timetable & Session Creation (S3) -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+          <div class="mb-4">
+            <h3 class="text-base font-extrabold text-slate-900">Mon Emploi du Temps & Planification (S3)</h3>
+            <p class="text-xs text-slate-500">Vérification automatique des conflits salle / groupe / enseignant</p>
+          </div>
+
+          <form onsubmit="addScheduleSlot(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <input id="sched-date" type="date" required class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            <input id="sched-start" type="time" required value="08:30" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            <input id="sched-end" type="time" required value="10:00" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            <select id="sched-type" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+              <option value="COURS">COURS</option>
+              <option value="TD">TD</option>
+              <option value="TP">TP</option>
+            </select>
+            <select id="sched-module-id" required class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+            <select id="sched-group-id" required class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+            <div class="flex gap-2">
+              <select id="sched-room-id" required class="flex-1 rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white"></select>
+              <button type="submit" class="rounded-xl bg-[#0B1120] hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 transition cursor-pointer">+</button>
+            </div>
+          </form>
+
+          <div id="teacher-schedule-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 3: ESPACE ADMIN DÉPARTEMENT (ADMIN)                            -->
+      <!-- =================================================================== -->
+      <section id="view-admin" class="hidden space-y-6">
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Administration Département</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">Gestion des Comptes, Structure & Assiduité</h1>
+            <p class="text-xs text-slate-500 mt-1">Synchronisé avec S1 (Auth), S2 (Users), S3 (Academic), S4 (Attendance) & S6 (Statistics)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="csv-file-input" type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleCsvFileSelected(event)" />
+            <button onclick="document.getElementById('csv-file-input').click()" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-csv text-sm"></i>
+              <span>Importer CSV / Excel (S2)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- User Account Creation & Management (S1 + S2) -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Création & Gestion des Utilisateurs (S1 + S2)</h3>
+              <p class="text-xs text-slate-500">Créez de vrais comptes Étudiants et Enseignants avec authentification S1</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-user-search" type="text" oninput="loadAdminUsers()" placeholder="Rechercher nom, email, matricule..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-56" />
+              <select id="admin-role-filter" onchange="loadAdminUsers()" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                <option value="">Tous les rôles</option>
+                <option value="student">Étudiants</option>
+                <option value="teacher">Enseignants</option>
+                <option value="supervisor">Superviseurs</option>
+              </select>
+              <select id="admin-status-filter" onchange="loadAdminUsers()" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                <option value="">Tous les statuts</option>
+                <option value="active">Actifs</option>
+                <option value="disabled">Désactivés</option>
+              </select>
+            </div>
+          </div>
+
+          <form onsubmit="createAdminUser(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <select id="new-user-role" onchange="toggleAdminCreateRoleFields()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-white">
+                <option value="STUDENT">Étudiant (STUDENT)</option>
+                <option value="PROFESSOR">Enseignant (PROFESSOR)</option>
+              </select>
+              <input id="new-user-first" type="text" required placeholder="Prénom" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              <input id="new-user-last" type="text" required placeholder="Nom" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              <input id="new-user-email" type="email" required placeholder="email@univ-boumerdes.dz" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <input id="new-user-identifier" type="text" required placeholder="Matricule étudiant" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+              <select id="new-user-department" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+              <select id="new-user-group" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+              <input id="new-user-password" type="password" minlength="8" placeholder="Mot de passe initial (optionnel)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">Si le mot de passe est laissé vide, S1 génère automatiquement un mot de passe temporaire sécurisé.</span>
+              <button type="submit" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-4 transition cursor-pointer">
+                + Créer le compte
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Utilisateur</th>
+                  <th class="py-2.5 px-3">Rôle & Identifiant</th>
+                  <th class="py-2.5 px-3">Département / Groupe</th>
+                  <th class="py-2.5 px-3">Statut</th>
+                  <th class="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Academic Structure (S3) & Non-Assured Sessions (S4/S6) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">Structure Académique (S3)</h3>
+            <form onsubmit="addStructureItem(event)" class="space-y-2.5">
+              <div class="flex gap-2">
+                <select id="struct-type" onchange="toggleStructureFields()" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold bg-white">
+                  <option value="department">Département</option>
+                  <option value="group">Groupe</option>
+                  <option value="module">Module</option>
+                  <option value="room">Salle</option>
+                </select>
+                <input id="struct-name" type="text" required placeholder="Nom du département" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <div id="struct-extra-fields" class="hidden grid grid-cols-2 gap-2">
+                <select id="struct-dept-select" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white"></select>
+                <input id="struct-extra-1" type="text" placeholder="Année / Semestre" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                <input id="struct-extra-2" type="text" placeholder="Spécialité (pour groupe)" class="hidden col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" class="w-full rounded-xl bg-[#0B1120] hover:bg-slate-800 text-white font-bold text-xs py-2 transition cursor-pointer">
+                + Enregistrer dans S3
+              </button>
+            </form>
+
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="font-extrabold text-slate-700 mb-2">Départements</p>
+                <ul id="struct-depts-list" class="space-y-1 text-slate-600 text-[11px]"></ul>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="font-extrabold text-slate-700 mb-2">Groupes</p>
+                <ul id="struct-groups-list" class="space-y-1 text-slate-600 text-[11px]"></ul>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="font-extrabold text-slate-700 mb-2">Modules</p>
+                <ul id="struct-modules-list" class="space-y-1 text-slate-600 text-[11px]"></ul>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="font-extrabold text-slate-700 mb-2">Salles</p>
+                <ul id="struct-rooms-list" class="space-y-1 text-slate-600 text-[11px]"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+            <div class="mb-4">
+              <h3 class="text-base font-extrabold text-slate-900">Séances Non Assurées (S4 / S6)</h3>
+              <p class="text-xs text-slate-500">Détectées automatiquement par le scheduler S4 (RG8)</p>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-3">Date & Créneau</th>
+                    <th class="py-3 px-3">Module & Salle</th>
+                    <th class="py-3 px-3">Enseignant</th>
+                    <th class="py-3 px-3">Groupe</th>
+                  </tr>
+                </thead>
+                <tbody id="unassured-sessions-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- VIEW 4: ESPACE SUPERVISEUR FACULTÉ (SUPERVISOR)                     -->
+      <!-- =================================================================== -->
+      <section id="view-superadmin" class="hidden space-y-6">
+        <div class="rounded-3xl bg-gradient-to-r from-[#0B1120] via-[#111936] to-slate-900 text-white p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+          <div>
+            <span class="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-extrabold uppercase">
+              Supervision Faculté • Lecture & Rapports Officiels
+            </span>
+            <h1 class="text-2xl font-extrabold mt-2">Tableau de Bord Analytique (S6)</h1>
+            <p class="text-xs text-slate-300 mt-1">Statistiques temps réel synchronisées via RabbitMQ depuis S3 & S4</p>
+          </div>
+          <div class="flex flex-col gap-2 min-w-[210px]">
+            <button onclick="exportOfficialReport('pdf')" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-pdf"></i>
+              <span>Rapport Officiel PDF</span>
+            </button>
+            <button onclick="exportOfficialReport('excel')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-excel"></i>
+              <span>Export Global Excel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group Filter Cards -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Statistiques par Groupe</h3>
+            <button onclick="hydrateSuperAdminView()" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">Actualiser</button>
+          </div>
+          <div id="dept-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+            <p class="text-[11px] font-extrabold uppercase text-slate-400">ASSIDUITÉ GLOBALE</p>
+            <p id="kpi-rate-val" class="text-3xl font-black text-emerald-600 mt-1">--</p>
+            <p class="text-xs text-slate-500 mt-1">Séances clôturées</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+            <p class="text-[11px] font-extrabold uppercase text-slate-400">ABSENCES NON JUSTIFIÉES</p>
+            <p id="kpi-stud-val" class="text-3xl font-black text-slate-900 mt-1">--</p>
+            <p class="text-xs text-slate-500 mt-1">Cumul global</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+            <p class="text-[11px] font-extrabold uppercase text-slate-400">SÉANCES NON ASSURÉES</p>
+            <p id="kpi-teach-val" class="text-3xl font-black text-amber-600 mt-1">--</p>
+            <p class="text-xs text-slate-500 mt-1">Détectées automatiquement</p>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-xs">
+            <p class="text-[11px] font-extrabold uppercase text-slate-400">DOSSIERS EXCLUSION (SEUIL 5)</p>
+            <p id="kpi-excl-val" class="text-3xl font-black text-rose-600 mt-1">--</p>
+            <p class="text-xs text-slate-500 mt-1">Alertes critiques</p>
+          </div>
+        </div>
+
+        <!-- Student Audit Table -->
+        <div class="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Audit Nominatif des Étudiants & Alertes Seuils</h3>
+              <p class="text-xs text-slate-500">Données réelles issues de S6 Statistics & Reports</p>
+            </div>
+            <input
+              id="superadmin-student-search"
+              type="text"
+              oninput="renderSuperAdminStudents(this.value)"
+              placeholder="Rechercher nom ou matricule..."
+              class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-3">Étudiant</th>
+                  <th class="py-3 px-2.5">Groupe</th>
+                  <th class="py-3 px-2.5">Module</th>
+                  <th class="py-3 px-2.5 text-center">Absences NJ</th>
+                  <th class="py-3 px-3">Statut</th>
+                </tr>
+              </thead>
+              <tbody id="superadmin-students-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CENTRALIZED TRAEFIK API GATEWAY CONFIGURATION (NO HARDCODED PORTS)
+    // =========================================================================
+    const API_BASE = (window.UNITRACK_CONFIG && window.UNITRACK_CONFIG.API_BASE) || "";
+    const API = {
+      S1: `${API_BASE}/api/auth`,
+      S2: `${API_BASE}/api/users`,
+      S3: `${API_BASE}/api/academic`,
+      S4: `${API_BASE}/api/attendance/v1`,
+      S5: `${API_BASE}/api/notifications`,
+      S6_STATS: `${API_BASE}/api/statistics`,
+      S6_REPORTS: `${API_BASE}/api/reports`
+    };
+
+    // Runtime state (populated exclusively from real backend APIs)
+    let accessToken = localStorage.getItem('unitrack_access_token') || '';
+    let refreshToken = localStorage.getItem('unitrack_refresh_token') || '';
+    let currentUser = null;
+    let currentProfile = null;
+    let teacherSessions = [];
+    let activeSeanceId = null;
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let cachedDepartments = [];
+    let cachedGroups = [];
+    let cachedModules = [];
+    let cachedRooms = [];
+    let cachedAdminUsers = [];
+    let cachedSuperAdminStudents = [];
+    let selectedStatsGroupId = null;
+
+    // =========================================================================
+    // 2. UI UTILITIES (TOASTS, MODALS, SAFE ESCAPING)
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-100',
+        info: 'bg-slate-900/95 border-indigo-500/50 text-slate-100',
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-exclamation text-rose-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        info: 'fa-circle-info text-indigo-400',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-medium animate-[fadeIn_0.2s_ease-out] ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span class="leading-snug">${esc(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 4200);
+    }
+
+    function openModal(title, htmlBody) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlBody;
+      const m = document.getElementById('custom-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal() {
+      const m = document.getElementById('custom-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openPasswordModal(mandatory = false) {
+      document.getElementById('pwd-modal-close').classList.toggle('hidden', mandatory);
+      document.getElementById('pwd-modal-notice').textContent = mandatory
+        ? 'Première connexion : vous devez changer votre mot de passe temporaire avant de continuer.'
+        : 'Modifiez votre mot de passe institutionnel via S1 Auth & Security.';
+      const m = document.getElementById('password-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closePasswordModal() {
+      const m = document.getElementById('password-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('login-password');
+      const icon = document.getElementById('pwd-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    function formatApiError(data, fallback = 'Erreur serveur.') {
+      if (!data) return fallback;
+      if (typeof data === 'string') return data;
+      if (data.detail) return typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail);
+      if (data.non_field_errors) return data.non_field_errors.join(' ');
+      const msgs = [];
+      for (const [k, v] of Object.entries(data)) {
+        msgs.push(`${k}: ${Array.isArray(v) ? v.join(', ') : JSON.stringify(v)}`);
+      }
+      return msgs.join(' | ') || fallback;
+    }
+
+    function extractList(data) {
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.results)) return data.results;
+      return [];
+    }
+
+    // =========================================================================
+    // 3. AUTHENTICATED API CLIENT WITH AUTOMATIC TOKEN REFRESH
+    // =========================================================================
+    function setTokens(access, refresh) {
+      accessToken = access || '';
+      refreshToken = refresh || '';
+      if (accessToken) localStorage.setItem('unitrack_access_token', accessToken);
+      else localStorage.removeItem('unitrack_access_token');
+      if (refreshToken) localStorage.setItem('unitrack_refresh_token', refreshToken);
+      else localStorage.removeItem('unitrack_refresh_token');
+    }
+
+    async function tryRefreshToken() {
+      if (!refreshToken) return false;
+      try {
+        const resp = await fetch(`${API.S1}/token/refresh/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: refreshToken }),
+        });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        if (data.access) {
+          setTokens(data.access, data.refresh || refreshToken);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    async function apiFetch(url, options = {}, retryOn401 = true) {
+      const isFormData = options.body instanceof FormData;
+      const headers = {
+        ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(options.headers || {}),
+      };
+      try {
+        const resp = await fetch(url, { ...options, headers });
+        if (resp.status === 401 && retryOn401 && refreshToken) {
+          const refreshed = await tryRefreshToken();
+          if (refreshed) return apiFetch(url, options, false);
+        }
+        const ct = resp.headers.get('content-type') || '';
+        const data = ct.includes('application/json')
+          ? await resp.json()
+          : (resp.status === 204 ? null : await resp.text());
+        return { ok: resp.ok, status: resp.status, data };
+      } catch (err) {
+        return { ok: false, status: 0, data: { detail: `Impossible de contacter le serveur (${err.message}).` } };
+      }
+    }
+
+    // =========================================================================
+    // 4. AUTHENTICATION FLOW (S1)
+    // =========================================================================
+    async function handleLoginSubmit(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error-box');
+      const btn = document.getElementById('login-submit-btn');
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Connexion...</span>';
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const res = await apiFetch(`${API.S1}/login/`, {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      }, false);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i><span>Se connecter à UniTrack</span>';
+
+      if (!res.ok || !res.data || !res.data.access) {
+        errBox.textContent = formatApiError(res.data, 'Identifiants invalides ou service S1 indisponible.');
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      setTokens(res.data.access, res.data.refresh);
+      currentUser = res.data.user;
+      await enterAuthenticatedApp();
+    }
+
+    async function handleLogout() {
+      if (refreshToken) {
+        await apiFetch(`${API.S1}/logout/`, {
+          method: 'POST',
+          body: JSON.stringify({ refresh: refreshToken }),
+        }, false);
+      }
+      setTokens('', '');
+      currentUser = null;
+      currentProfile = null;
+      if (timerInterval) clearInterval(timerInterval);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      showToast('Vous êtes déconnecté.', 'info');
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const old_password = document.getElementById('cp-old').value;
+      const new_password = document.getElementById('cp-new').value;
+      const confirm_password = document.getElementById('cp-confirm').value;
+
+      const res = await apiFetch(`${API.S1}/change-password/`, {
+        method: 'POST',
+        body: JSON.stringify({ old_password, new_password, confirm_password }),
+      });
+
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Échec du changement de mot de passe.'), 'error');
+        return;
+      }
+      e.target.reset();
+      if (currentUser) currentUser.must_change_password = false;
+      closePasswordModal();
+      showToast('Mot de passe mis à jour avec succès.', 'success');
+    }
+
+    async function enterAuthenticatedApp() {
+      const meRes = await apiFetch(`${API.S1}/me/`);
+      if (!meRes.ok || !meRes.data) {
+        setTokens('', '');
+        return;
+      }
+      currentUser = meRes.data;
+      const role = (currentUser.role || '').toUpperCase();
+
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('header-role-badge').textContent = role;
+      document.getElementById('header-user-email').textContent = `${currentUser.first_name} ${currentUser.last_name} • ${currentUser.email}`;
+
+      ['student', 'teacher', 'admin', 'superadmin'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+
+      if (currentUser.must_change_password) {
+        openPasswordModal(true);
+      }
+
+      if (role === 'STUDENT') {
+        document.getElementById('view-student').classList.remove('hidden');
+        await hydrateStudentView();
+      } else if (role === 'PROFESSOR' || role === 'TEACHER') {
+        document.getElementById('view-teacher').classList.remove('hidden');
+        await hydrateTeacherView();
+      } else if (role === 'ADMIN') {
+        document.getElementById('view-admin').classList.remove('hidden');
+        await hydrateAdminView();
+      } else if (role === 'SUPERVISOR') {
+        document.getElementById('view-superadmin').classList.remove('hidden');
+        await hydrateSuperAdminView();
+      } else {
+        showToast(`Rôle non reconnu: ${role}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 5. ESPACE ÉTUDIANT (S2 + S3 + S4 + S5)
+    // =========================================================================
+    async function hydrateStudentView() {
+      document.getElementById('student-greeting').textContent = `Bonjour, ${currentUser.first_name} ${currentUser.last_name}`;
+      document.getElementById('student-email-line').textContent = currentUser.email;
+
+      // S2 Profile
+      const profRes = await apiFetch(`${API.S2}/me/`);
+      if (profRes.ok && profRes.data) {
+        currentProfile = profRes.data;
+        const sp = currentProfile.student_profile || {};
+        document.getElementById('student-profile-meta').textContent =
+          `Matricule : ${sp.matricule || 'Non renseigné'} • Groupe : ${sp.group_label || sp.group_external_id || 'Non affecté'}`;
+      } else {
+        document.getElementById('student-profile-meta').textContent = 'Profil étudiant S2 non encore complété';
+      }
+
+      // S4 Attendance summary
+      const attRes = await apiFetch(`${API.S4}/me/attendance/`);
+      const modGrid = document.getElementById('student-modules-grid');
+      if (attRes.ok && attRes.data) {
+        const modules = Array.isArray(attRes.data) ? attRes.data : (attRes.data.modules || []);
+        const totalAbs = modules.reduce((acc, m) => acc + (m.absences ?? m.absences_count ?? 0), 0);
+        const totalSessions = modules.reduce((acc, m) => acc + (m.total_seances ?? m.total ?? 0), 0);
+        const totalPresent = modules.reduce((acc, m) => acc + (m.presents ?? 0), 0);
+        const rate = totalSessions > 0 ? ((totalPresent / totalSessions) * 100).toFixed(1) : '100.0';
+        document.getElementById('student-attendance-rate').textContent = `${rate}%`;
+        document.getElementById('student-total-absences').textContent = String(totalAbs);
+
+        if (modules.length === 0) {
+          modGrid.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-white border border-slate-200 text-center text-xs text-slate-500">Aucune séance enregistrée pour le moment.</div>';
+        } else {
+          modGrid.innerHTML = modules.map(m => {
+            const abs = m.absences ?? m.absences_count ?? 0;
+            const tot = m.total_seances ?? m.total ?? 0;
+            const pct = m.taux_presence ?? (tot > 0 ? Math.round(((tot - abs) / tot) * 100) : 100);
+            const isCrit = abs >= 5;
+            const isWarn = abs >= 3 && abs < 5;
+            const border = isCrit ? 'border-rose-300 bg-rose-50/20' : isWarn ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white';
+            const bar = isCrit ? 'bg-rose-500' : isWarn ? 'bg-amber-500' : 'bg-emerald-500';
+            const badge = isCrit
+              ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Critique</span>'
+              : isWarn
+                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Alerte</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Conforme</span>';
+            return `
+              <div class="rounded-2xl border ${border} p-4">
+                <div class="flex items-center justify-between gap-2 mb-2">${badge}<span class="text-xs font-extrabold">${pct}%</span></div>
+                <h4 class="font-bold text-sm text-slate-900 truncate">${esc(m.module_intitule || m.module || 'Module')}</h4>
+                <p class="text-xs text-slate-500 mt-1 mb-2">Absences : <strong>${abs}</strong> / ${tot}</p>
+                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${bar}" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join('');
+        }
+      } else {
+        modGrid.innerHTML = `<div class="col-span-full p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700">${esc(formatApiError(attRes.data, 'Erreur de chargement S4.'))}</div>`;
+      }
+
+      // S5 Notifications & S4 Alerts
+      const alertsBox = document.getElementById('student-alerts-container');
+      const [s5Res, s4AlertsRes] = await Promise.all([
+        apiFetch(`${API.S5}/`),
+        apiFetch(`${API.S4}/me/alerts/`),
+      ]);
+      const alerts = [];
+      if (s5Res.ok && Array.isArray(s5Res.data)) {
+        s5Res.data.forEach(n => alerts.push({ level: n.niveau, title: n.sujet, message: n.message }));
+      }
+      if (alerts.length === 0 && s4AlertsRes.ok && Array.isArray(s4AlertsRes.data)) {
+        s4AlertsRes.data.forEach(a => alerts.push({
+          level: a.level === 'RED' ? 'DANGER' : 'WARNING',
+          title: `Alerte ${a.module_intitule || 'Module'}`,
+          message: `${a.absences} absence(s) non justifiée(s).`,
+        }));
+      }
+      if (alerts.length === 0) {
+        alertsBox.innerHTML = '<div class="col-span-full p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"><i class="fa-solid fa-circle-check mr-2"></i>Aucune alerte d\'absence active.</div>';
+      } else {
+        alertsBox.innerHTML = alerts.slice(0, 4).map(a => {
+          const isRed = a.level === 'DANGER' || a.level === 'RED';
+          return `
+            <div class="rounded-2xl ${isRed ? 'bg-rose-50 border-rose-200 border-l-rose-500' : 'bg-amber-50 border-amber-200 border-l-amber-400'} border border-l-4 p-4">
+              <h4 class="text-sm font-bold text-slate-900">${esc(a.title)}</h4>
+              <p class="text-xs text-slate-600 mt-1">${esc(a.message)}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // S4 Active Sessions for check-in
+      const curRes = await apiFetch(`${API.S4}/seances/current/`);
+      const sel = document.getElementById('student-active-session-select');
+      const info = document.getElementById('student-active-session-info');
+      const curList = curRes.ok ? extractList(curRes.data) : [];
+      if (curList.length === 0) {
+        info.innerHTML = '<span class="text-slate-500">Aucune séance active en ce moment pour votre groupe.</span>';
+        sel.innerHTML = '<option value="">Aucune séance en cours</option>';
+      } else {
+        info.innerHTML = `<span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>${curList.length} séance(s) ouverte(s) au pointage</span>`;
+        sel.innerHTML = curList.map(s => `<option value="${esc(s.id)}">${esc(s.module_intitule)} — ${esc(s.salle_nom)} (${esc(s.heure_debut)}–${esc(s.heure_fin)})</option>`).join('');
+      }
+
+      // S3 Personal Timetable
+      const ttGrid = document.getElementById('student-timetable-grid');
+      const gid = currentProfile?.student_profile?.group_external_id;
+      const ttUrl = gid ? `${API.S3}/seances/?groupe=${encodeURIComponent(gid)}` : `${API.S3}/seances/`;
+      const ttRes = await apiFetch(ttUrl);
+      const ttList = ttRes.ok ? extractList(ttRes.data) : [];
+      if (ttList.length === 0) {
+        ttGrid.innerHTML = '<div class="col-span-full text-xs text-slate-500">Aucune séance planifiée pour votre groupe.</div>';
+      } else {
+        ttGrid.innerHTML = ttList.map(s => `
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold text-indigo-600">${esc(s.date_seance)} • ${esc(s.heure_debut)}-${esc(s.heure_fin)}</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">${esc(s.salle_nom)}</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900">${esc(s.module_nom)} (${esc(s.type_seance)})</h4>
+            <p class="text-xs text-slate-500">${esc(s.groupe_nom)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function validateStudentCode(e) {
+      e.preventDefault();
+      const seanceId = document.getElementById('student-active-session-select').value;
+      const code = document.getElementById('attendance-code-input').value.trim();
+      const fb = document.getElementById('student-checkin-feedback');
+      if (!seanceId) {
+        showToast('Aucune séance active sélectionnée.', 'warning');
+        return;
+      }
+      const res = await apiFetch(`${API.S4}/seances/${encodeURIComponent(seanceId)}/check-in/`, {
+        method: 'POST',
+        body: JSON.stringify({ code }),
+      });
+      fb.classList.remove('hidden');
+      if (res.ok) {
+        fb.className = 'mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold';
+        fb.textContent = 'Présence validée et enregistrée dans S4 Attendance !';
+        document.getElementById('attendance-code-input').value = '';
+        showToast('Présence enregistrée avec succès.', 'success');
+        await hydrateStudentView();
+      } else {
+        fb.className = 'mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold';
+        fb.textContent = formatApiError(res.data, 'Code invalide ou expiré.');
+        showToast(fb.textContent, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 6. ESPACE ENSEIGNANT (S3 + S4)
+    // =========================================================================
+    function startCountdown(seconds) {
+      if (timerInterval) clearInterval(timerInterval);
+      timerSeconds = Math.max(0, Math.floor(seconds));
+      const updateDisplay = () => {
+        const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const s = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('code-timer').textContent = timerSeconds > 0 ? `${m}:${s}` : 'Expiré';
+      };
+      updateDisplay();
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateDisplay();
+        } else {
+          clearInterval(timerInterval);
+        }
+      }, 1000);
+    }
+
+    async function hydrateTeacherView() {
+      document.getElementById('teacher-greeting').textContent = `Bonjour, ${currentUser.first_name} ${currentUser.last_name}`;
+
+      // Load S4 assigned sessions
+      const s4Res = await apiFetch(`${API.S4}/seances/`);
+      teacherSessions = s4Res.ok ? extractList(s4Res.data) : [];
+      const selector = document.getElementById('teacher-session-selector');
+
+      if (teacherSessions.length === 0) {
+        selector.innerHTML = '<option value="">Aucune séance assignée dans S4</option>';
+        activeSeanceId = null;
+        document.getElementById('teacher-session-title').textContent = 'Aucune séance assignée';
+        document.getElementById('teacher-session-meta').textContent = 'Planifiez une séance dans S3 ci-dessous';
+        document.getElementById('teacher-rollcall-tbody').innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aucune séance sélectionnée.</td></tr>';
+      } else {
+        selector.innerHTML = teacherSessions.map(s =>
+          `<option value="${esc(s.id)}">${esc(s.date_seance)} ${esc(s.heure_debut)} • ${esc(s.module_intitule)} (${esc(s.group_label)}) [${esc(s.statut)}]</option>`
+        ).join('');
+        const target = teacherSessions.find(s => String(s.id) === String(activeSeanceId))
+          || teacherSessions.find(s => s.statut === 'EN_COURS')
+          || teacherSessions[0];
+        selector.value = target.id;
+        await selectTeacherSession(target.id);
+      }
+
+      // Load S3 structure options + teacher's timetable
+      const [modRes, grpRes, salRes, schedRes] = await Promise.all([
+        apiFetch(`${API.S3}/modules/`),
+        apiFetch(`${API.S3}/groupes/`),
+        apiFetch(`${API.S3}/salles/`),
+        apiFetch(`${API.S3}/seances/`),
+      ]);
+      const mods = modRes.ok ? extractList(modRes.data) : [];
+      const grps = grpRes.ok ? extractList(grpRes.data) : [];
+      const sals = salRes.ok ? extractList(salRes.data) : [];
+
+      document.getElementById('sched-module-id').innerHTML = mods.length
+        ? mods.map(m => `<option value="${m.id}">${esc(m.intitule)} (${esc(m.semestre)})</option>`).join('')
+        : '<option value="">Aucun module</option>';
+      document.getElementById('sched-group-id').innerHTML = grps.length
+        ? grps.map(g => `<option value="${g.id}">${esc(g.specialite)} G${g.numero} (${esc(g.annee_etude)})</option>`).join('')
+        : '<option value="">Aucun groupe</option>';
+      document.getElementById('sched-room-id').innerHTML = sals.length
+        ? sals.map(r => `<option value="${r.id}">${esc(r.nom_salle)}</option>`).join('')
+        : '<option value="">Aucune salle</option>';
+
+      const schedCards = document.getElementById('teacher-schedule-cards');
+      const schedList = schedRes.ok ? extractList(schedRes.data) : [];
+      if (schedList.length === 0) {
+        schedCards.innerHTML = '<div class="col-span-full text-xs text-slate-500">Aucune séance planifiée dans S3.</div>';
+      } else {
+        schedCards.innerHTML = schedList.map(s => `
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/60">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-indigo-600">${esc(s.date_seance)} • ${esc(s.heure_debut)}-${esc(s.heure_fin)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold">${esc(s.salle_nom)}</span>
+            </div>
+            <h4 class="font-extrabold text-sm text-slate-900">${esc(s.module_nom)} (${esc(s.type_seance)})</h4>
+            <p class="text-xs text-slate-500 mt-0.5">${esc(s.groupe_nom)} • ${esc(s.statut)}</p>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function selectTeacherSession(seanceId) {
+      activeSeanceId = seanceId;
+      const session = teacherSessions.find(s => String(s.id) === String(seanceId));
+      if (!session) return;
+
+      document.getElementById('teacher-session-title').textContent = `${session.module_intitule} (${session.type_seance})`;
+      document.getElementById('teacher-session-meta').textContent = `${session.group_label} • ${session.salle_nom} • ${session.date_seance} ${session.heure_debut}-${session.heure_fin}`;
+      document.getElementById('teacher-session-badge').textContent = session.statut;
+      document.getElementById('teacher-start-btn-label').textContent = session.statut === 'EN_COURS' ? 'Régénérer Code' : 'Démarrer Séance';
+
+      if (session.statut === 'EN_COURS') {
+        const codeRes = await apiFetch(`${API.S4}/seances/${encodeURIComponent(seanceId)}/code/`);
+        if (codeRes.ok && codeRes.data) {
+          document.getElementById('projector-code-display').textContent = codeRes.data.code || '------';
+          startCountdown(codeRes.data.remaining_seconds || 0);
+        }
+      } else {
+        document.getElementById('projector-code-display').textContent = '------';
+        document.getElementById('code-timer').textContent = '--:--';
+        if (timerInterval) clearInterval(timerInterval);
+      }
+
+      await loadTeacherRollCall(seanceId);
+    }
+
+    async function loadTeacherRollCall(seanceId) {
+      const tbody = document.getElementById('teacher-rollcall-tbody');
+      const res = await apiFetch(`${API.S4}/seances/${encodeURIComponent(seanceId)}/presences/`);
+      if (!res.ok || !res.data) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-rose-600">${esc(formatApiError(res.data, 'Erreur de chargement'))}</td></tr>`;
+        return;
+      }
+      const students = Array.isArray(res.data) ? res.data : (res.data.students || res.data.presences || []);
+      const presentCount = students.filter(s => s.statut === 'PRESENT').length;
+      document.getElementById('teacher-present-counter').textContent = `${presentCount} / ${students.length}`;
+
+      if (students.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aucun étudiant inscrit dans ce groupe.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = students.map(st => {
+        const isPres = st.statut === 'PRESENT';
+        const sid = st.student_id || st.id;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3.5 font-bold text-slate-900">${esc(st.nom || st.student_name || sid)} ${esc(st.prenom || '')}</td>
+            <td class="py-3 px-3 font-mono text-[11px] text-slate-500">${esc(st.matricule || '-')}</td>
+            <td class="py-3 px-3 text-slate-500">${esc(st.mode || '-')}</td>
+            <td class="py-3 px-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPres ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                ${esc(st.statut || 'EN_ATTENTE')}
+              </span>
+            </td>
+            <td class="py-3 px-3.5 text-right">
+              <button onclick="setStudentPresence('${esc(sid)}', '${isPres ? 'ABSENT' : 'PRESENT'}')" class="px-3 py-1.5 rounded-lg ${isPres ? 'bg-slate-100 text-slate-700' : 'bg-indigo-600 text-white'} font-bold text-[11px] cursor-pointer">
+                ${isPres ? 'Marquer Absent' : 'Marquer Présent'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function startOrRegenerateTeacherCode() {
+      if (!activeSeanceId) {
+        showToast('Aucune séance sélectionnée.', 'warning');
+        return;
+      }
+      const session = teacherSessions.find(s => String(s.id) === String(activeSeanceId));
+      const endpoint = session && session.statut === 'EN_COURS'
+        ? `${API.S4}/seances/${encodeURIComponent(activeSeanceId)}/regenerate-code/`
+        : `${API.S4}/seances/${encodeURIComponent(activeSeanceId)}/start/`;
+
+      const res = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify({}) });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Impossible de démarrer/générer le code.'), 'error');
+        return;
+      }
+      document.getElementById('projector-code-display').textContent = res.data.code || '------';
+      startCountdown(res.data.remaining_seconds || 300);
+      showToast(`Code généré : ${res.data.code}`, 'success');
+      await hydrateTeacherView();
+    }
+
+    async function closeTeacherSession() {
+      if (!activeSeanceId) return;
+      const res = await apiFetch(`${API.S4}/seances/${encodeURIComponent(activeSeanceId)}/close/`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Impossible de clôturer la séance.'), 'error');
+        return;
+      }
+      showToast('Séance clôturée. Absences calculées et événements RabbitMQ publiés.', 'success');
+      await hydrateTeacherView();
+    }
+
+    async function setStudentPresence(studentId, statut) {
+      if (!activeSeanceId) return;
+      const res = await apiFetch(`${API.S4}/seances/${encodeURIComponent(activeSeanceId)}/presences/${encodeURIComponent(studentId)}/`, {
+        method: 'PUT',
+        body: JSON.stringify({ statut }),
+      });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Échec de mise à jour.'), 'error');
+        return;
+      }
+      showToast(`Statut mis à jour : ${statut}`, 'success');
+      await loadTeacherRollCall(activeSeanceId);
+    }
+
+    function toggleProjectorFullscreen() {
+      const box = document.getElementById('projector-box');
+      if (!document.fullscreenElement) box.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+
+    async function addScheduleSlot(e) {
+      e.preventDefault();
+      const body = {
+        date_seance: document.getElementById('sched-date').value,
+        heure_debut: document.getElementById('sched-start').value,
+        heure_fin: document.getElementById('sched-end').value,
+        type_seance: document.getElementById('sched-type').value,
+        module: Number(document.getElementById('sched-module-id').value),
+        groupe: Number(document.getElementById('sched-group-id').value),
+        salle: Number(document.getElementById('sched-room-id').value),
+      };
+      const res = await apiFetch(`${API.S3}/seances/`, { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Conflit ou erreur lors de la planification.'), 'error');
+        return;
+      }
+      showToast('Séance enregistrée dans S3 et synchronisée avec S4 via RabbitMQ.', 'success');
+      await hydrateTeacherView();
+    }
+
+    // =========================================================================
+    // 7. ESPACE ADMIN DÉPARTEMENT (S1 + S2 + S3 + S4 + S6)
+    // =========================================================================
+    async function hydrateAdminView() {
+      await Promise.all([loadAcademicStructure(), loadAdminUsers(), loadNonAssuredSessions()]);
+      toggleAdminCreateRoleFields();
+    }
+
+    function toggleAdminCreateRoleFields() {
+      const role = document.getElementById('new-user-role').value;
+      const idInput = document.getElementById('new-user-identifier');
+      const grpSelect = document.getElementById('new-user-group');
+      if (role === 'STUDENT') {
+        idInput.placeholder = 'Matricule étudiant (obligatoire)';
+        idInput.required = true;
+        grpSelect.classList.remove('hidden');
+      } else {
+        idInput.placeholder = 'Identifiant / Grade enseignant';
+        idInput.required = false;
+        grpSelect.classList.add('hidden');
+      }
+    }
+
+    async function loadAcademicStructure() {
+      const [dRes, gRes, mRes, rRes] = await Promise.all([
+        apiFetch(`${API.S3}/departements/`),
+        apiFetch(`${API.S3}/groupes/`),
+        apiFetch(`${API.S3}/modules/`),
+        apiFetch(`${API.S3}/salles/`),
+      ]);
+      cachedDepartments = dRes.ok ? extractList(dRes.data) : [];
+      cachedGroups = gRes.ok ? extractList(gRes.data) : [];
+      cachedModules = mRes.ok ? extractList(mRes.data) : [];
+      cachedRooms = rRes.ok ? extractList(rRes.data) : [];
+
+      document.getElementById('struct-depts-list').innerHTML = cachedDepartments.length
+        ? cachedDepartments.map(d => `<li class="truncate">› ${esc(d.nom)}</li>`).join('')
+        : '<li class="text-slate-400">Aucun département</li>';
+      document.getElementById('struct-groups-list').innerHTML = cachedGroups.length
+        ? cachedGroups.map(g => `<li class="truncate">› ${esc(g.specialite)} G${g.numero} (${esc(g.annee_etude)})</li>`).join('')
+        : '<li class="text-slate-400">Aucun groupe</li>';
+      document.getElementById('struct-modules-list').innerHTML = cachedModules.length
+        ? cachedModules.map(m => `<li class="truncate">› ${esc(m.intitule)} (${esc(m.semestre)})</li>`).join('')
+        : '<li class="text-slate-400">Aucun module</li>';
+      document.getElementById('struct-rooms-list').innerHTML = cachedRooms.length
+        ? cachedRooms.map(r => `<li class="truncate">› ${esc(r.nom_salle)}</li>`).join('')
+        : '<li class="text-slate-400">Aucune salle</li>';
+
+      const deptOpts = '<option value="">Département...</option>' + cachedDepartments.map(d => `<option value="${d.id}" data-name="${esc(d.nom)}">${esc(d.nom)}</option>`).join('');
+      const grpOpts = '<option value="">Groupe académique...</option>' + cachedGroups.map(g => `<option value="${g.id}" data-label="${esc(`${g.specialite} G${g.numero} (${g.annee_etude})`)}">${esc(`${g.specialite} G${g.numero} (${g.annee_etude})`)}</option>`).join('');
+
+      document.getElementById('new-user-department').innerHTML = deptOpts;
+      document.getElementById('new-user-group').innerHTML = grpOpts;
+      document.getElementById('struct-dept-select').innerHTML = deptOpts;
+      document.getElementById('edit-user-group').innerHTML = grpOpts;
+    }
+
+    async function loadAdminUsers() {
+      const tbody = document.getElementById('admin-users-tbody');
+      tbody.innerHTML = '<tr><td colspan="5" class="py-5 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Chargement...</td></tr>';
+
+      const params = new URLSearchParams();
+      const q = document.getElementById('admin-user-search').value.trim();
+      const role = document.getElementById('admin-role-filter').value;
+      const status = document.getElementById('admin-status-filter').value;
+      if (q) params.set('q', q);
+      if (role) params.set('role', role);
+      if (status) params.set('status', status);
+
+      const res = await apiFetch(`${API.S2}/?${params.toString()}`);
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-rose-600">${esc(formatApiError(res.data, 'Erreur S2'))}</td></tr>`;
+        return;
+      }
+      cachedAdminUsers = extractList(res.data);
+      if (cachedAdminUsers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aucun compte utilisateur trouvé.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = cachedAdminUsers.map(u => {
+        const isActive = u.status === 'active';
+        const ident = u.student_profile?.matricule || u.teacher_profile?.professor_code || u.teacher_profile?.grade || '-';
+        const grp = u.student_profile?.group_label || u.student_profile?.group_external_id || '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3">
+              <p class="font-bold text-slate-900">${esc(u.first_name)} ${esc(u.last_name)}</p>
+              <p class="text-[11px] font-mono text-slate-400">${esc(u.email)}</p>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="font-bold text-slate-700 uppercase">${esc(u.role)}</span>
+              <p class="text-[11px] text-slate-500">${esc(ident)}</p>
+            </td>
+            <td class="py-2.5 px-3 text-slate-600">
+              <p>${esc(u.department_name || '-')}</p>
+              <p class="text-[11px] text-indigo-600">${esc(grp)}</p>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${isActive ? 'Actif' : 'Désactivé'}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-right space-x-2 whitespace-nowrap">
+              <button onclick="openEditUserModal('${esc(u.id)}')" class="text-xs font-bold text-slate-600 hover:text-indigo-700 cursor-pointer">Éditer</button>
+              <button onclick="resetAdminUserPassword('${esc(u.id)}')" class="text-xs font-bold text-amber-600 hover:text-amber-800 cursor-pointer">Reset MDP</button>
+              <button onclick="toggleAdminUserStatus('${esc(u.id)}', ${isActive})" class="text-xs font-bold ${isActive ? 'text-rose-600 hover:text-rose-800' : 'text-emerald-600 hover:text-emerald-800'} cursor-pointer">
+                ${isActive ? 'Désactiver' : 'Activer'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function createAdminUser(e) {
+      e.preventDefault();
+      const role = document.getElementById('new-user-role').value;
+      const first_name = document.getElementById('new-user-first').value.trim();
+      const last_name = document.getElementById('new-user-last').value.trim();
+      const email = document.getElementById('new-user-email').value.trim();
+      const identifier = document.getElementById('new-user-identifier').value.trim();
+      const deptSel = document.getElementById('new-user-department');
+      const grpSel = document.getElementById('new-user-group');
+      const initial_password = document.getElementById('new-user-password').value;
+
+      const payload = {
+        role,
+        first_name,
+        last_name,
+        email,
+        department_external_id: deptSel.value || '',
+        department_name: deptSel.selectedOptions[0]?.dataset?.name || '',
+      };
+      if (initial_password) payload.initial_password = initial_password;
+
+      if (role === 'STUDENT') {
+        payload.student_profile = {
+          matricule: identifier,
+          group_external_id: grpSel.value || '',
+          group_label: grpSel.selectedOptions[0]?.dataset?.label || '',
+        };
+      } else {
+        payload.teacher_profile = {
+          professor_code: identifier,
+          grade: identifier,
+        };
+      }
+
+      const res = await apiFetch(`${API.S2}/`, { method: 'POST', body: JSON.stringify(payload) });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Échec de création du compte.'), 'error');
+        return;
+      }
+      e.target.reset();
+      toggleAdminCreateRoleFields();
+      await loadAdminUsers();
+
+      if (res.data && res.data.temporary_password) {
+        openModal(
+          'Compte créé (S1 + S2)',
+          `Le compte <strong>${esc(email)}</strong> a été créé dans S1 et S2.<br><br>Mot de passe temporaire généré par S1 :<br><code class="inline-block mt-2 px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-300 font-mono-code text-sm">${esc(res.data.temporary_password)}</code>`
+        );
+      } else {
+        showToast(`Compte ${email} créé dans S1 et S2.`, 'success');
+      }
+    }
+
+    function openEditUserModal(userId) {
+      const u = cachedAdminUsers.find(x => String(x.id) === String(userId));
+      if (!u) return;
+      document.getElementById('edit-user-id').value = u.id;
+      document.getElementById('edit-user-role').value = u.role;
+      document.getElementById('edit-user-first').value = u.first_name || '';
+      document.getElementById('edit-user-last').value = u.last_name || '';
+      document.getElementById('edit-user-dept').value = u.department_name || '';
+
+      const isStudent = u.role === 'student';
+      document.getElementById('edit-student-fields').classList.toggle('hidden', !isStudent);
+      document.getElementById('edit-teacher-fields').classList.toggle('hidden', u.role !== 'teacher');
+
+      if (isStudent) {
+        document.getElementById('edit-user-matricule').value = u.student_profile?.matricule || '';
+        document.getElementById('edit-user-group').value = u.student_profile?.group_external_id || '';
+      } else if (u.role === 'teacher') {
+        document.getElementById('edit-user-grade').value = u.teacher_profile?.grade || '';
+      }
+
+      const m = document.getElementById('edit-user-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeEditUserModal() {
+      const m = document.getElementById('edit-user-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function submitEditUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-user-id').value;
+      const role = document.getElementById('edit-user-role').value;
+      const payload = {
+        first_name: document.getElementById('edit-user-first').value.trim(),
+        last_name: document.getElementById('edit-user-last').value.trim(),
+        department_name: document.getElementById('edit-user-dept').value.trim(),
+      };
+      if (role === 'student') {
+        const gSel = document.getElementById('edit-user-group');
+        payload.student_profile = {
+          matricule: document.getElementById('edit-user-matricule').value.trim(),
+          group_external_id: gSel.value || '',
+          group_label: gSel.selectedOptions[0]?.dataset?.label || '',
+        };
+      } else if (role === 'teacher') {
+        payload.teacher_profile = { grade: document.getElementById('edit-user-grade').value.trim() };
+      }
+      const res = await apiFetch(`${API.S2}/${encodeURIComponent(id)}/`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Erreur de modification.'), 'error');
+        return;
+      }
+      closeEditUserModal();
+      showToast('Informations utilisateur mises à jour.', 'success');
+      await loadAdminUsers();
+    }
+
+    async function toggleAdminUserStatus(userId, currentlyActive) {
+      const action = currentlyActive ? 'deactivate' : 'activate';
+      const res = await apiFetch(`${API.S2}/${encodeURIComponent(userId)}/${action}/`, { method: 'PATCH' });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Erreur de changement de statut.'), 'error');
+        return;
+      }
+      showToast(`Compte ${currentlyActive ? 'désactivé' : 'activé'} dans S1 et S2.`, 'success');
+      await loadAdminUsers();
+    }
+
+    async function resetAdminUserPassword(userId) {
+      const res = await apiFetch(`${API.S2}/${encodeURIComponent(userId)}/reset-password/`, {
+        method: 'POST',
+        body: JSON.stringify({ must_change_password: true }),
+      });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Échec de réinitialisation du mot de passe.'), 'error');
+        return;
+      }
+      if (res.data?.temporary_password) {
+        openModal(
+          'Mot de passe réinitialisé (S1)',
+          `Nouveau mot de passe temporaire :<br><code class="inline-block mt-2 px-3 py-1.5 rounded-lg bg-slate-900 text-emerald-300 font-mono-code text-sm">${esc(res.data.temporary_password)}</code>`
+        );
+      } else {
+        showToast('Mot de passe réinitialisé.', 'success');
+      }
+    }
+
+    async function handleCsvFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await apiFetch(`${API.S2}/import/`, { method: 'POST', body: fd });
+      event.target.value = '';
+      if (!res.ok) {
+        showToast(formatApiError(res.data, "Échec de l'importation CSV/Excel."), 'error');
+        return;
+      }
+      showToast(`Import "${file.name}" lancé (Job ${res.data.id}). Actualisation en cours...`, 'success');
+      setTimeout(() => loadAdminUsers(), 2000);
+    }
+
+    function toggleStructureFields() {
+      const type = document.getElementById('struct-type').value;
+      const nameInput = document.getElementById('struct-name');
+      const extraBox = document.getElementById('struct-extra-fields');
+      const extra1 = document.getElementById('struct-extra-1');
+      const extra2 = document.getElementById('struct-extra-2');
+
+      if (type === 'department') {
+        nameInput.placeholder = 'Nom du département';
+        extraBox.classList.add('hidden');
+      } else if (type === 'room') {
+        nameInput.placeholder = 'Nom de la salle (ex: Salle TP-04)';
+        extraBox.classList.add('hidden');
+      } else if (type === 'module') {
+        nameInput.placeholder = 'Intitulé du module';
+        extraBox.classList.remove('hidden');
+        extra1.placeholder = 'Semestre (ex: S7)';
+        extra2.classList.add('hidden');
+      } else if (type === 'group') {
+        nameInput.placeholder = 'Numéro du groupe (ex: 1)';
+        extraBox.classList.remove('hidden');
+        extra1.placeholder = 'Année (ex: ING4)';
+        extra2.classList.remove('hidden');
+      }
+    }
+
+    async function addStructureItem(e) {
+      e.preventDefault();
+      const type = document.getElementById('struct-type').value;
+      const val = document.getElementById('struct-name').value.trim();
+      const deptId = Number(document.getElementById('struct-dept-select').value);
+      const extra1 = document.getElementById('struct-extra-1').value.trim();
+      const extra2 = document.getElementById('struct-extra-2').value.trim();
+
+      let url = '';
+      let body = {};
+      if (type === 'department') {
+        url = `${API.S3}/departements/`;
+        body = { nom: val };
+      } else if (type === 'room') {
+        url = `${API.S3}/salles/`;
+        body = { nom_salle: val };
+      } else if (type === 'module') {
+        url = `${API.S3}/modules/`;
+        body = { departement: deptId, intitule: val, semestre: extra1 || 'S1' };
+      } else if (type === 'group') {
+        url = `${API.S3}/groupes/`;
+        body = { departement: deptId, numero: Number(val) || 1, annee_etude: extra1 || 'L3', specialite: extra2 || 'Informatique' };
+      }
+
+      const res = await apiFetch(url, { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) {
+        showToast(formatApiError(res.data, 'Erreur S3 lors de la création.'), 'error');
+        return;
+      }
+      e.target.reset();
+      toggleStructureFields();
+      showToast('Élément ajouté dans S3 Academic.', 'success');
+      await loadAcademicStructure();
+    }
+
+    async function loadNonAssuredSessions() {
+      const tbody = document.getElementById('unassured-sessions-tbody');
+      const res = await apiFetch(`${API.S6_STATS}/non-assured-sessions/`);
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-5 text-center text-rose-600">${esc(formatApiError(res.data, 'Erreur S6'))}</td></tr>`;
+        return;
+      }
+      const rows = extractList(res.data);
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">Aucune séance non assurée enregistrée.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(item => `
+        <tr>
+          <td class="py-3 px-3 font-mono text-[11px] text-slate-600">${esc(item.date_seance)} • ${esc(item.heure_debut)}</td>
+          <td class="py-3 px-3"><p class="font-bold text-slate-900">${esc(item.module)}</p><p class="text-[11px] text-slate-400">${esc(item.salle)}</p></td>
+          <td class="py-3 px-3 font-semibold text-slate-700">${esc(item.enseignant)}</td>
+          <td class="py-3 px-3 text-slate-600">${esc(item.groupe)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. ESPACE SUPERVISEUR FACULTÉ (S6 ANALYTICS & EXPORTS)
+    // =========================================================================
+    async function hydrateSuperAdminView(groupeId = null) {
+      selectedStatsGroupId = groupeId;
+      const query = groupeId ? `?groupe_id=${encodeURIComponent(groupeId)}` : '';
+      const res = await apiFetch(`${API.S6_STATS}/dashboard/summary/${query}`);
+      if (!res.ok || !res.data) {
+        showToast(formatApiError(res.data, 'Impossible de charger les statistiques S6.'), 'error');
+        return;
+      }
+      const d = res.data;
+      const kpis = d.kpis || {};
+      document.getElementById('kpi-rate-val').textContent = `${Number(kpis.taux_assiduite_global ?? 0).toFixed(1)}%`;
+      document.getElementById('kpi-stud-val').textContent = String(kpis.total_absences_non_justifiees ?? 0);
+      document.getElementById('kpi-teach-val').textContent = `${kpis.total_seances_non_assurees ?? 0} séance(s)`;
+      document.getElementById('kpi-excl-val').textContent = `${kpis.etudiants_en_exclusion_count ?? 0} dossier(s)`;
+
+      const cards = d.group_cards || [];
+      const grid = document.getElementById('dept-cards-grid');
+      if (cards.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-xs text-slate-400">Aucun groupe synchronisé dans S6.</div>';
+      } else {
+        grid.innerHTML = cards.map(c => {
+          const isSelected = String(c.groupe_id ?? '') === String(selectedStatsGroupId ?? '');
+          return `
+            <button onclick="hydrateSuperAdminView(${c.groupe_id === null ? 'null' : c.groupe_id})" class="${isSelected ? 'bg-[#0F172A] text-white border-2 border-indigo-500 shadow-lg' : 'bg-white text-slate-900 border border-slate-200 hover:bg-slate-50'} text-left rounded-2xl p-4 transition cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-extrabold truncate">${esc(c.groupe)}</span>
+                <span class="text-xs font-extrabold ${isSelected ? 'text-emerald-400' : 'text-indigo-600'}">${Number(c.taux_assiduite ?? 0).toFixed(1)}%</span>
+              </div>
+              <p class="text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}">Absences : <strong>${c.total_absences ?? 0}</strong> • Séances : <strong>${c.nb_seances ?? 0}</strong></p>
+            </button>
+          `;
+        }).join('');
+      }
+
+      cachedSuperAdminStudents = d.students_detail || d.students_at_risk || [];
+      renderSuperAdminStudents(document.getElementById('superadmin-student-search').value || '');
+    }
+
+    function renderSuperAdminStudents(filterText = '') {
+      const tbody = document.getElementById('superadmin-students-tbody');
+      const q = filterText.trim().toLowerCase();
+      const filtered = cachedSuperAdminStudents.filter(s => {
+        const hay = `${s.etudiant || s.nom || ''} ${s.matricule || ''}`.toLowerCase();
+        return !q || hay.includes(q);
+      });
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aucune donnée étudiante disponible.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(s => {
+        const abs = s.absences ?? s.absences_non_justifiees ?? 0;
+        const badgeClass = abs >= 5
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : abs >= 3
+            ? 'bg-amber-50 text-amber-800 border-amber-200'
+            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const statusLabel = abs >= 5 ? 'Seuil Exclusion (5+)' : abs >= 3 ? 'Alerte (3+)' : 'Conforme';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3"><p class="font-bold text-slate-900">${esc(s.etudiant || s.nom || '-')}</p><p class="text-[11px] font-mono text-slate-400">${esc(s.matricule || '')}</p></td>
+            <td class="py-3 px-2.5 font-semibold text-indigo-600">${esc(s.groupe || '-')}</td>
+            <td class="py-3 px-2.5 text-slate-600">${esc(s.module || '-')}</td>
+            <td class="py-3 px-2.5 text-center font-extrabold text-slate-900">${abs}</td>
+            <td class="py-3 px-3"><span class="inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass}">${statusLabel}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function exportOfficialReport(format) {
+      const query = selectedStatsGroupId ? `?groupe_id=${encodeURIComponent(selectedStatsGroupId)}` : '';
+      const url = format === 'pdf'
+        ? `${API.S6_REPORTS}/export/pdf/${query}`
+        : `${API.S6_REPORTS}/export/excel/${query}`;
+      const filename = format === 'pdf' ? 'UniTrack_Rapport_Officiel_UMBB.pdf' : 'UniTrack_Export_Global_UMBB.xlsx';
+
+      try {
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        });
+        if (!resp.ok) {
+          showToast(`Échec de l'export ${format.toUpperCase()} (HTTP ${resp.status}).`, 'error');
+          return;
+        }
+        const blob = await resp.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(blobUrl);
+        showToast(`Téléchargement réussi : ${filename}`, 'success');
+      } catch (err) {
+        showToast(`Erreur réseau lors de l'export : ${err.message}`, 'error');
+      }
+    }
+
+    // Boot: resume real authenticated session if token is present
+    async function initApp() {
+      if (accessToken) {
+        await enterAuthenticatedApp();
+      }
+    }
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', initApp);
+    else initApp();
+  </script>
+</body>
+</html>

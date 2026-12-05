@@ -1,0 +1,17 @@
+1-Unzip the project (or run git clone <repo-url>) and open a terminal inside the project folder.
+
+2-Create the environment file:
+
+Bash
+cp .env.example .env
+(Edit .env with the passwords you shared in the team chat.)
+
+3-Start all 6 microservices, databases, RabbitMQ, Consul, Traefik, and the frontend:
+
+Bash
+docker compose up -d --build
+Create the initial Admin account (first run only):
+
+Bash
+docker compose exec s1-auth python manage.py provision_admin
+4-Open http://localhost in the browser (or run cloudflared tunnel --url http://localhost:80 to get an HTTPS link for the Android APK).
