@@ -36,3 +36,13 @@ jobs:
           cache-dependency-path: services/service-2-users/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: pytest -m "not slow"
+    env:
+    - run: pip install -r requirements-dev.txt
+      - name: Run tests
+        env:
+          DB_NAME: users_db
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+        run: pytest -m "not slow"
