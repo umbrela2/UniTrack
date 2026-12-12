@@ -1,0 +1,94 @@
+# UniTrack - S2 User Management
+# Lancer depuis le dossier deploy/ :  docker compose -f s2.yml up -d --build
+name: unitrack-s2
+
+x-env: &env
+  JWT_ALGORITHM: HS256
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY manquant}
+  SECRET_KEY: ${DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: "False"
+  DEBUG: "False"
+  DJANGO_ALLOWED_HOSTS: "*"
+  ALLOWED_HOSTS: "*"
+  CORS_ALLOW_ALL: "True"
+  RABBITMQ_URL: amqp://unitrack:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD manquant}@${INFRA_IP:?INFRA_IP manquant}:5672/%2F
+  RABBITMQ_HOST: ${INFRA_IP}
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: unitrack
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  RABBITMQ_VHOST: "/"
+  RABBITMQ_EXCHANGE: unitrack.events
+  CONSUL_HOST: ${INFRA_IP}
+  CONSUL_PORT: "8500"
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: users_db
+  DB_USER: unitrack
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: unitrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unitrack -d users_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  s2-users:
+    build: ../services/service-2-users
+    restart: unless-stopped
+    command: ["gunicorn", "user_service.wsgi:application", "--bind", "0.0.0.0:8002", "--workers", "3", "--access-logfile", "-"]
+    ports: ["8002:8002"]
+    environment:
+      <<: *env
+      SERVICE_NAME: "user-management"
+      SERVICE_HOST: "${MY_IP:?MY_IP manquant}"
+      SERVICE_PORT: "8002"
+      AUTH_SERVICE_URL: "http://${INFRA_IP}"
+      RUN_MIGRATIONS: "True"
+      CONSUL_REGISTER: "True"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  s2-users-bis:
+    build: ../services/service-2-users
+    restart: unless-stopped
+    profiles: [lb]
+    command: ["gunicorn", "user_service.wsgi:application", "--bind", "0.0.0.0:8002", "--workers", "3", "--access-logfile", "-"]
+    ports: ["8102:8002"]
+    environment:
+      <<: *env
+      SERVICE_NAME: "user-management"
+      SERVICE_HOST: "${MY_IP:?MY_IP manquant}"
+      SERVICE_PORT: "8102"
+      AUTH_SERVICE_URL: "http://${INFRA_IP}"
+      RUN_MIGRATIONS: "True"
+      CONSUL_REGISTER: "True"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  s2-consumer:
+    build: ../services/service-2-users
+    restart: unless-stopped
+    command: ["python", "manage.py", "consume_events"]
+    environment:
+      <<: *env
+      CONSUL_ENABLED: "false"
+      CONSUL_REGISTER: "False"
+      RUN_MIGRATIONS: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
