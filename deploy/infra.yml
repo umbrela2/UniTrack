@@ -1,0 +1,52 @@
+# UniTrack - VM INFRA : Traefik, Consul, RabbitMQ, front-end
+# Lancer depuis le dossier deploy/ :  docker compose -f infra.yml up -d --build
+name: unitrack-infra
+
+services:
+  consul:
+    image: hashicorp/consul:1.19
+    restart: unless-stopped
+    command: agent -server -bootstrap-expect=1 -ui -client=0.0.0.0
+    ports: ["8500:8500"]
+    volumes: [consuldata:/consul/data]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: unitrack
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD manquant dans .env}
+    ports: ["5672:5672", "15672:15672"]
+    volumes: [mqdata:/var/lib/rabbitmq]
+
+  traefik:
+    image: traefik:v3.6.16
+    restart: unless-stopped
+    command:
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --accesslog=true
+      - --entrypoints.web.address=:80
+      - --providers.consulcatalog=true
+      - --providers.consulcatalog.exposedByDefault=false
+      - --providers.consulcatalog.refreshInterval=5s
+      - --providers.consulcatalog.endpoint.address=consul:8500
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+    ports: ["80:80", "8080:8080"]
+    volumes: [/var/run/docker.sock:/var/run/docker.sock:ro]
+    depends_on: [consul]
+
+  frontend:
+    build: ../frontend
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.frontend.rule=PathPrefix(`/`)
+      - traefik.http.routers.frontend.priority=1
+      - traefik.http.services.frontend.loadbalancer.server.port=80
+
+volumes:
+  consuldata:
+  mqdata:

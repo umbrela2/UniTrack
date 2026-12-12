@@ -1,0 +1,31 @@
+from django.urls import path
+
+from .views import (
+    DashboardSummaryView,
+    ExcelExportView,
+    NonAssuredSessionsView,
+    PdfExportView,
+    StudentStatsView,
+    SyncView,
+)
+
+urlpatterns = [
+    path(
+        'dashboard/summary/',
+        DashboardSummaryView.as_view(),
+        name='dashboard-summary',
+    ),
+    path(
+        'non-assured-sessions/',
+        NonAssuredSessionsView.as_view(),
+        name='non-assured-sessions',
+    ),
+    path(
+        'student/<str:matricule>/',
+        StudentStatsView.as_view(),
+        name='student-stats',
+    ),
+    path('sync/', SyncView.as_view(), name='sync'),
+    path('export/excel/', ExcelExportView.as_view(), name='export-excel'),
+    path('export/pdf/', PdfExportView.as_view(), name='export-pdf'),
+]

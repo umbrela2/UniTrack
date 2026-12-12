@@ -1,0 +1,76 @@
+# UniTrack - S5 Notifications & Alerts
+# Lancer depuis le dossier deploy/ :  docker compose -f s5.yml up -d --build
+name: unitrack-s5
+
+x-env: &env
+  JWT_ALGORITHM: HS256
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY manquant}
+  SECRET_KEY: ${DJANGO_SECRET_KEY}
+  DJANGO_DEBUG: "False"
+  DEBUG: "False"
+  DJANGO_ALLOWED_HOSTS: "*"
+  ALLOWED_HOSTS: "*"
+  CORS_ALLOW_ALL: "True"
+  RABBITMQ_URL: amqp://unitrack:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD manquant}@${INFRA_IP:?INFRA_IP manquant}:5672/%2F
+  RABBITMQ_HOST: ${INFRA_IP}
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: unitrack
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+  RABBITMQ_VHOST: "/"
+  RABBITMQ_EXCHANGE: unitrack.events
+  CONSUL_HOST: ${INFRA_IP}
+  CONSUL_PORT: "8500"
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: notifications_db
+  DB_USER: unitrack
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notifications_db
+      POSTGRES_USER: unitrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unitrack -d notifications_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  s5-notifications:
+    build: ../services/service-5-notifications
+    restart: unless-stopped
+    ports: ["8005:8005"]
+    environment:
+      <<: *env
+      CONSUL_ENABLED: "true"
+      SERVICE_NAME: "service-5-notifications"
+      SERVICE_HOST: "${MY_IP:?MY_IP manquant}"
+      SERVICE_PORT: "8005"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  s5-consumer:
+    build: ../services/service-5-notifications
+    restart: unless-stopped
+    command: ["python", "rabbitmq_consumer.py"]
+    environment:
+      <<: *env
+      CONSUL_ENABLED: "false"
+      EMAIL_BACKEND: "${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}"
+      EMAIL_HOST: "${EMAIL_HOST:-smtp.gmail.com}"
+      EMAIL_PORT: "${EMAIL_PORT:-587}"
+      EMAIL_HOST_USER: "${EMAIL_HOST_USER:-}"
+      EMAIL_HOST_PASSWORD: "${EMAIL_HOST_PASSWORD:-}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:

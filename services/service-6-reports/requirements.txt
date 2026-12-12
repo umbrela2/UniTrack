@@ -1,0 +1,12 @@
+django>=5.0,<6.0
+djangorestframework
+drf-spectacular
+openpyxl
+reportlab
+pandas
+psycopg[binary]
+python-dotenv
+requests
+django-cors-headers
+djangorestframework-simplejwt
+pika
